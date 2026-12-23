@@ -1,0 +1,69 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Eclipse and Spring Tool Suite
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+
+# Visual Studio Code
+.vscode/
+
+# Maven build output
+kangyang-cloud-server/**/target/
+
+# Frontend dependencies and build output
+kangyang-cloud-web/node_modules/
+kangyang-cloud-web/dist/
+
+# Local application configuration
+kangyang-cloud-server/**/application-local.yml
+kangyang-cloud-server/**/application-local.yaml
+kangyang-cloud-server/**/application-local.properties
+
+# Local environment files
+kangyang-cloud-web/.env
+kangyang-cloud-web/.env.local
+kangyang-cloud-web/.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+kangyang-cloud-server/logs/
+
+# Test coverage
+kangyang-cloud-web/coverage/
+kangyang-cloud-web/.nyc_output/
+
+# Runtime and temporary files
+*.pid
+*.pid.lock
+*.seed
+*.swp
+*.swo
+*.xml.versionsBackup
+
+# Local database backups
+db-backup/
+
+# Certificates and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
