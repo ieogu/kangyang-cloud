@@ -51,7 +51,7 @@
       <el-table-column label="护理要求" align="center" prop="nursingRequirement" />
       <el-table-column label="状态" align="center" prop="status">
         <template #default="scope">
-          <el-tag :type="scope.row.status == 1 ? 'success' : 'danger'"><span>{{ scope.row.status == 1 ? "启用" : "禁用"}}</span></el-tag>
+          <el-tag :type="statusTagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="创建时间" align="center" prop="createTime" width="180">
@@ -64,7 +64,14 @@
         <template #default="scope">
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['nursing:nursingProject:edit']">修改</el-button>
           <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['nursing:nursingProject:remove']">删除</el-button>
-          <el-button link type="primary" :icon="scope.row.status === 0 ? 'Unlock' : 'lock'" @click="handleEnable(scope.row)" v-hasPermi="['nursing:nursingProject:edit']">{{ scope.row.status == 1 ? "禁用" : "启用"}}</el-button>
+          <el-button
+            v-if="canToggleStatus(scope.row.status)"
+            link
+            type="primary"
+            :icon="Number(scope.row.status) === 0 ? 'Unlock' : 'lock'"
+            @click="handleEnable(scope.row)"
+            v-hasPermi="['nursing:nursingProject:edit']"
+          >{{ Number(scope.row.status) === 1 ? "禁用" : "启用" }}</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -88,7 +95,7 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="排序号" prop="orderNo">
-              <el-input v-model="form.orderNo" placeholder="请输入排序号" />
+              <el-input-number v-model="form.orderNo" :min="1" :max="20" />
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -98,7 +105,16 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="价格" prop="price">
-              <el-input v-model="form.price" placeholder="请输入价格" />
+              <el-input-number v-model="form.price" :min="1" :max="20000" :precision="2" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="状态" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio v-for="item in nursing_project_status" :key="item.value" :value="Number(item.value)">
+                  {{ item.label }}
+                </el-radio>
+              </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -108,7 +124,7 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="护理要求" prop="nursingRequirement">
-              <el-input v-model="form.nursingRequirement" placeholder="请输入护理要求" />
+              <el-input v-model="form.nursingRequirement" type="textarea" placeholder="请输入护理要求" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -153,16 +169,29 @@ const data = reactive({
 
 const { queryParams, form, rules } = toRefs(data)
 
-const options = [
-  {
-    value: 1,
-    label: '启用',
-  },
-  {
-    value: 0,
-    label: '禁用',
-  }
-]
+function toStatusValue(status) {
+  return status === null || status === undefined || status === '' ? null : Number(status)
+}
+
+/** 状态字典回显 */
+function statusLabel(status) {
+  const item = nursing_project_status.value.find((dict) => String(dict.value) === String(status))
+  return item?.label ?? '未知'
+}
+
+/** 状态标签颜色 */
+function statusTagType(status) {
+  const value = toStatusValue(status)
+  if (value === 1) return 'success'
+  if (value === 0) return 'danger'
+  return 'info'
+}
+
+/** 只有启用/禁用状态支持行内快捷切换 */
+function canToggleStatus(status) {
+  return [0, 1].includes(toStatusValue(status))
+}
+
 /** 查询护理项目列表 */
 function getList() {
   loading.value = true
@@ -184,12 +213,12 @@ function reset() {
   form.value = {
     id: null,
     name: null,
-    orderNo: null,
+    orderNo: 1,
     unit: null,
-    price: null,
+    price: 1,
     image: null,
     nursingRequirement: null,
-    status: null,
+    status: 1,
     createBy: null,
     updateBy: null,
     remark: null,
@@ -214,7 +243,7 @@ function resetQuery() {
 /** 多选框选中数据 */
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
-  single.value = selection.length != 1
+  single.value = selection.length !== 1
   multiple.value = !selection.length
 }
 
@@ -230,7 +259,10 @@ function handleUpdate(row) {
   reset()
   const _id = row.id || ids.value
   getNursingProject(_id).then(response => {
-    form.value = response.data
+    form.value = {
+      ...response.data,
+      status: Number(response.data.status ?? 1)
+    }
     open.value = true
     title.value = "修改护理项目"
   })
@@ -270,7 +302,11 @@ function handleDelete(row) {
 
 /** 禁用或启用按钮操作 */
 function handleEnable(row) {
-  const newStatus = Number(row.status) === 1 ? 0 : 1
+  const currentStatus = toStatusValue(row.status)
+  if (currentStatus !== 0 && currentStatus !== 1) {
+    return
+  }
+  const newStatus = currentStatus === 1 ? 0 : 1
   const label = newStatus === 1 ? '启用' : '禁用'
   proxy.$modal.confirm(`是否确认${label}护理项目"${row.name}"？`).then(() => {
     return updateNursingProject({ id: row.id, status: newStatus })
