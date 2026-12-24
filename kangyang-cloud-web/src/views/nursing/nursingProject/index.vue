@@ -12,7 +12,7 @@
       <el-form-item label="状态" prop="status">
         <el-select v-model="queryParams.status" placeholder="请输入状态" clearable style="width: 240px">
           <el-option
-              v-for="item in options"
+              v-for="item in nursing_project_status"
               :key="item.value"
               :label="item.label"
               :value="item.value"
@@ -125,8 +125,9 @@
 
 <script setup name="NursingProject">
 import { listNursingProject, getNursingProject, delNursingProject, addNursingProject, updateNursingProject } from "@/api/nursing/nursingProject"
-
+// 当前组件的代理对象
 const { proxy } = getCurrentInstance()
+const { nursing_project_status } = proxy.useDict('nursing_project_status')
 
 const projectList = ref([])
 const open = ref(false)
